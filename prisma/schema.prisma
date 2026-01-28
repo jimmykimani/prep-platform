@@ -1,0 +1,140 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id               String             @id @default(uuid())
+  email            String?            @unique
+  name             String?
+  createdAt        DateTime           @default(now())
+  sessions         InterviewSession[]
+  practiceAttempts PracticeAttempt[]
+  practiceSessions PracticeSession[]
+  reviewQueue      ReviewQueueItem[]
+  skillProgress    SkillProgress[]
+
+  @@map("users")
+}
+
+model InterviewSession {
+  id             String    @id @default(uuid())
+  userId         String?
+  track          String
+  level          String
+  status         String    @default("in_progress")
+  focusTags      String
+  createdAt      DateTime  @default(now())
+  completedAt    DateTime?
+  overallScore   Int?
+  recommendation String?
+  reportJson     Json?
+  user           User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  turns          Turn[]
+
+  @@map("interview_sessions")
+}
+
+model Question {
+  id               String            @id @default(uuid())
+  track            String            @default("both")
+  focusArea        String            @default("General")
+  category         String
+  difficulty       Int               @default(3)
+  tags             String
+  questionText     String
+  rubricPoints     String
+  modelAnswer      String
+  starterCode      String?
+  status           String            @default("active")
+  estimatedMinutes Int               @default(10)
+  createdAt        DateTime          @default(now())
+  practiceAttempts PracticeAttempt[]
+  reviewQueue      ReviewQueueItem[]
+  turns            Turn[]
+
+  @@map("questions")
+}
+
+model Turn {
+  id                   String           @id @default(uuid())
+  sessionId            String
+  questionId           String
+  questionTextSnapshot String
+  userAnswerText       String
+  userCode             String?
+  evaluationJson       Json?
+  createdAt            DateTime         @default(now())
+  question             Question         @relation(fields: [questionId], references: [id])
+  session              InterviewSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@map("turns")
+}
+
+model PracticeSession {
+  id                 String            @id @default(uuid())
+  userId             String?
+  track              String
+  level              String
+  selectedFocusAreas String
+  status             String            @default("active")
+  createdAt          DateTime          @default(now())
+  attempts           PracticeAttempt[]
+  user               User?             @relation(fields: [userId], references: [id])
+
+  @@map("practice_sessions")
+}
+
+model PracticeAttempt {
+  id               String           @id @default(uuid())
+  userId           String
+  sessionId        String?
+  questionId       String
+  attemptNumber    Int              @default(1)
+  answerText       String
+  codeText         String?
+  evaluationJson   Json
+  score            Int
+  timeSpentSeconds Int?
+  createdAt        DateTime         @default(now())
+  question         Question         @relation(fields: [questionId], references: [id])
+  session          PracticeSession? @relation(fields: [sessionId], references: [id])
+  user             User             @relation(fields: [userId], references: [id])
+
+  @@map("practice_attempts")
+}
+
+model SkillProgress {
+  id              String   @id @default(uuid())
+  userId          String
+  track           String
+  focusArea       String
+  category        String
+  averageScore    Float    @default(0)
+  lastScore       Int
+  attemptsCount   Int      @default(0)
+  lastPracticedAt DateTime @default(now())
+  masteryLevel    String
+  user            User     @relation(fields: [userId], references: [id])
+
+  @@unique([userId, focusArea, category])
+  @@map("skill_progress")
+}
+
+model ReviewQueueItem {
+  id           String   @id @default(uuid())
+  userId       String
+  questionId   String
+  dueAt        DateTime
+  reason       String
+  intervalDays Int      @default(1)
+  question     Question @relation(fields: [questionId], references: [id])
+  user         User     @relation(fields: [userId], references: [id])
+
+  @@unique([userId, questionId])
+  @@map("review_queue_items")
+}
