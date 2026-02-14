@@ -23,8 +23,14 @@ export async function POST(req: NextRequest) {
         });
 
         return NextResponse.json({ sessionId: session.id });
-    } catch (error) {
+    } catch (error: any) {
         console.error('[Prep API] Start session error:', error);
-        return NextResponse.json({ error: 'Failed to start practice session' }, { status: 500 });
+
+        if (error.code === 'P2021') {
+            console.error('[Prep API] CRITICAL: Practice Session table not found. Run `npx prisma db push`.');
+            return NextResponse.json({ error: 'Database not initialized (Missing Tables)' }, { status: 500 });
+        }
+
+        return NextResponse.json({ error: 'Failed to start practice session', details: error.message }, { status: 500 });
     }
 }

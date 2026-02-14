@@ -128,6 +128,13 @@ CANDIDATES: ${JSON.stringify(candidates.map(q => ({
 
     } catch (err: any) {
         console.error(`[Selector] ${sId} - CRITICAL FAILURE:`, err);
+
+        // Prisma Error Handling
+        if (err.code === 'P2021') {
+            console.error('[API] CRITICAL: Table not found during question selection.');
+            return NextResponse.json({ error: 'Database not initialized (Missing Tables)' }, { status: 500 });
+        }
+
         return NextResponse.json({
             error: 'Internal server error',
             details: err.message,

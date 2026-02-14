@@ -129,9 +129,9 @@ export default function InterviewPage() {
             setQuestionCount((prev) => prev + 1);
 
             window.scrollTo({ top: 0, behavior: 'smooth' });
-        } catch (error) {
+        } catch (error: any) {
             console.error(error);
-            alert('Failed to load next question');
+            alert(error.message || 'Failed to load next question');
         } finally {
             setLoading(false);
         }
@@ -150,7 +150,10 @@ export default function InterviewPage() {
                 }),
             });
 
-            if (!res.ok) throw new Error('Failed to submit answer');
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.error || errData.details || 'Failed to submit answer');
+            }
 
             const { evaluation: evalData } = await res.json();
             setEvaluation(evalData);
@@ -163,9 +166,9 @@ export default function InterviewPage() {
             setTimeout(() => {
                 scrollRef.current?.scrollIntoView({ behavior: 'smooth' });
             }, 100);
-        } catch (error) {
+        } catch (error: any) {
             console.error(error);
-            alert('Failed to submit answer');
+            alert(error.message || 'Failed to submit answer');
         } finally {
             setLoading(false);
         }

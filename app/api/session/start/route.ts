@@ -25,11 +25,22 @@ export async function POST(req: NextRequest) {
         });
 
         return NextResponse.json({ sessionId: session.id }, { status: 201 });
-    } catch (error) {
+    } catch (error: any) {
         if (error instanceof z.ZodError) {
             return NextResponse.json({ error: 'Invalid request', details: error.issues }, { status: 400 });
         }
+
+        // Prisma Error Handling
+        if (error.code === 'P2021') {
+            console.error('[API] CRITICAL: Interview Session table not found. Run `npx prisma db push`.');
+            return NextResponse.json({ error: 'Database not initialized (Missing Tables)' }, { status: 500 });
+        }
+        if (error.code === 'P2002') {
+            console.error('[API] Constraint violation:', error.meta);
+            return NextResponse.json({ error: 'Data conflict' }, { status: 409 });
+        }
+
         console.error('[API] Start session error:', error);
-        return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+        return NextResponse.json({ error: 'Internal server error', details: error.message }, { status: 500 });
     }
 }

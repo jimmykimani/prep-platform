@@ -42,14 +42,19 @@ export default function PrepSessionPage() {
 
         try {
             const res = await fetch(`/api/prep/session/${sessionId}/next-question`);
-            if (!res.ok) throw new Error('Failed to fetch next question');
+
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.error || errData.details || 'Failed to fetch next question');
+            }
+
             const data = await res.json();
             setQuestion(data);
             setCode(data.starterCode || '// Write your code here\n');
             window.scrollTo({ top: 0, behavior: 'smooth' });
-        } catch (error) {
+        } catch (error: any) {
             console.error(error);
-            alert('Failed to load question');
+            alert(error.message || 'Failed to load question');
         } finally {
             setLoading(false);
         }
@@ -71,7 +76,10 @@ export default function PrepSessionPage() {
                 }),
             });
 
-            if (!res.ok) throw new Error('Failed to submit answer');
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.error || errData.details || 'Failed to submit answer');
+            }
 
             const { evaluation: evalData } = await res.json();
             setEvaluation(evalData);
@@ -80,9 +88,9 @@ export default function PrepSessionPage() {
             setTimeout(() => {
                 scrollRef.current?.scrollIntoView({ behavior: 'smooth' });
             }, 100);
-        } catch (error) {
+        } catch (error: any) {
             console.error(error);
-            alert('Failed to submit attempt');
+            alert(error.message || 'Failed to submit attempt');
         } finally {
             setLoading(false);
         }

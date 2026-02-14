@@ -48,11 +48,18 @@ export async function POST(
         });
 
         return NextResponse.json({ evaluation });
-    } catch (error) {
+    } catch (error: any) {
         if (error instanceof z.ZodError) {
             return NextResponse.json({ error: 'Invalid request', details: error.issues }, { status: 400 });
         }
+
+        // Prisma Error Handling
+        if (error.code === 'P2021') {
+            console.error('[API] CRITICAL: Table not found during submission. Run `npx prisma db push`.');
+            return NextResponse.json({ error: 'Database not initialized (Missing Tables)' }, { status: 500 });
+        }
+
         console.error('[API] Submit answer error:', error);
-        return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+        return NextResponse.json({ error: 'Internal server error', details: error.message }, { status: 500 });
     }
 }

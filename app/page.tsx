@@ -52,7 +52,12 @@ export default function HomePage() {
             focusAreas: selectedAreas
           }),
         });
-        if (!res.ok) throw new Error('Failed to start prep session');
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.error || errData.details || 'Failed to start prep session');
+        }
+
         const { sessionId } = await res.json();
         router.push(`/prep/session/${sessionId}`);
         return;
@@ -68,13 +73,16 @@ export default function HomePage() {
         }),
       });
 
-      if (!res.ok) throw new Error('Failed to start session');
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || errData.details || 'Failed to start session');
+      }
 
       const { sessionId } = await res.json();
       router.push(`/interview/${sessionId}`);
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
-      alert('Failed to start session');
+      alert(error.message || 'Failed to start session');
       setLoading(false);
     }
   };
